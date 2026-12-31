@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  SDL_AUDIO_DRIVER: dummy
+  CARGO_TERM_COLOR: always
+
+jobs:
+  workspace:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup show active-toolchain
+      - run: cargo fmt --all -- --check
+      - run: cargo check --locked --workspace --all-targets
+      - run: cargo clippy --locked --workspace --all-targets
+      - run: cargo test --locked --workspace
+      - run: cargo test --locked --workspace --doc
+
+  gpu:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        feature: [headless, sdl]
+    steps:
+      - uses: actions/checkout@v6
+      - run: rustup show active-toolchain
+      - if: matrix.feature == 'headless'
+        run: cargo check --locked -p pipit-spine-gpu --no-default-features --all-targets
+      # The C bridge needs headers, but cargo check does not link SDL3.
+      - name: Prepare SDL3 headers
+        if: matrix.feature == 'sdl'
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl -fsSL --retry 3 -o SDL3.tar.gz https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+          echo '60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427  SDL3.tar.gz' | sha256sum -c -
+          tar -xzf SDL3.tar.gz SDL3-3.4.22/include
+          echo "SDL3_INCLUDE_DIR=$RUNNER_TEMP/SDL3-3.4.22/include" >> "$GITHUB_ENV"
+      - if: matrix.feature == 'sdl'
+        run: cargo check --locked -p pipit-spine-gpu --features sdl --all-targets

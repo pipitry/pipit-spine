@@ -1,0 +1,8 @@
+sheet.png
+size: 128, 128
+filter: Linear, Linear
+pma: false
+fabric
+bounds: 0, 0, 64, 64
+badge
+bounds: 64, 0, 32, 32

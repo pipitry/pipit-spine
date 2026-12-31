@@ -1,0 +1,42 @@
+{
+  "skeleton": {"spine":"4.3.26", "referenceScale":100},
+  "bones": [
+    {"name":"root"},
+    {"name":"arm", "parent":"root", "length":16},
+    {"name":"hand", "parent":"arm", "x":16, "length":14},
+    {"name":"goal", "parent":"root", "x":20, "y":9},
+    {"name":"driver", "parent":"root", "x":5, "y":3},
+    {"name":"pin", "parent":"root", "x":6, "y":5},
+    {"name":"runner", "parent":"root", "length":5},
+    {"name":"spring", "parent":"pin", "length":6, "x":3}
+  ],
+  "slots": [
+    {"name":"guide", "bone":"driver", "attachment":"rail"},
+    {"name":"mask", "bone":"root", "attachment":"window"},
+    {"name":"panel", "bone":"root", "attachment":"fabric", "dark":"203040"},
+    {"name":"end", "bone":"runner", "attachment":"badge", "blend":"additive"},
+    {"name":"tip", "bone":"spring", "attachment":"badge"}
+  ],
+  "constraints": [
+    {"type":"ik", "name":"reach", "bones":["arm","hand"], "target":"goal", "softness":1, "mix":0.84},
+    {"type":"transform", "name":"follow", "source":"driver", "bones":["pin"], "properties":{"x":{"to":{"x":{"offset":2}}},"y":{"to":{"y":{}}}}, "mixX":0.8, "mixY":0.9},
+    {"type":"path", "name":"ride", "slot":"guide", "bones":["runner"], "position":0.42, "rotateMode":"tangent"},
+    {"type":"physics", "name":"flap", "bone":"spring", "x":0.6, "y":0.75, "inertia":0.45, "strength":55, "damping":0.8, "wind":0.12, "gravity":0.08, "mass":1.2}
+  ],
+  "skins":[{"name":"default", "attachments":{
+    "guide":{"rail":{"type":"path", "vertexCount":6, "vertices":[-3,0,0,0,5,2,10,5,15,2,16,2], "lengths":[16,16]}},
+    "mask":{"window":{"type":"clipping", "end":"panel", "vertexCount":4, "vertices":[3,-3,3,10,16,10,16,-3]}},
+    "panel":{"fabric":{"type":"mesh", "uvs":[0,1,0,0,1,0,1,1], "triangles":[0,1,2,2,3,0], "hull":4,
+      "vertices":[2,0,-7,-10,0.7,1,-7,-10,0.3, 2,0,-7,17,0.7,1,-7,17,0.3, 2,2,14,7,0.4,6,14,8,0.6, 2,2,10,-17,0.35,7,18,-15,0.65]}},
+    "end":{"badge":{"width":4, "height":4}},
+    "tip":{"badge":{"width":3, "height":2}}
+  }}],
+  "events":{"beat":{"int":47,"string":"tick"}},
+  "animations":{
+    "swing":{"bones":{
+      "goal":{"translate":[{"x":-2,"y":-2,"curve":[0.15,-2,0.25,3,0.15,-2,0.25,1]},{"time":0.5,"x":3,"y":1},{"time":1,"x":-2,"y":-2}]},
+      "driver":{"translate":[{"x":1,"y":-1},{"time":0.5,"x":-1,"y":1},{"time":1,"x":1,"y":-1}]}
+    }},
+    "shift":{"events":[{"time":0.25,"name":"beat"}],"bones":{"goal":{"translate":[{"y":1},{"time":0.4,"x":2},{"time":0.8,"y":1}]}}}
+  }
+}

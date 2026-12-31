@@ -1,0 +1,39 @@
+[package]
+name = "pipit-spine-gpu"
+version.workspace = true
+edition = "2024"
+rust-version = "1.97.1"
+description = "Spine 4.3 region animation, appearance, part queries and optional GPU rendering for Pipit"
+license-file = "LICENSE"
+repository.workspace = true
+homepage.workspace = true
+publish = false
+readme = "README.md"
+exclude = ["/target/", "/.cache/", "**/*.log"]
+keywords = ["game-engine", "spine", "animation", "2d", "pipit"]
+categories = ["game-development", "graphics"]
+
+[lints]
+workspace = true
+
+[features]
+default = []
+sdl = ["dep:pipit-sdl", "pipit-sdl/gpu"]
+
+[dependencies]
+pipit-sdl = { workspace = true, optional = true }
+pipit-playback = { workspace = true }
+anyhow = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+ron = { workspace = true }
+bytemuck = { workspace = true }
+
+[dev-dependencies]
+regex = { workspace = true }
+rustc_lexer = { workspace = true }
+syn = { workspace = true }
+
+[[example]]
+name = "spine_metal"
+required-features = ["sdl"]

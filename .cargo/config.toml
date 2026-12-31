@@ -1,0 +1,5 @@
+[net]
+retry = 3
+
+[env]
+SDL_AUDIO_DRIVER = { value = "dummy", force = true }
