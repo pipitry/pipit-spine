@@ -56,7 +56,7 @@ and sampler. Release the batch on its original device when unloading the rig.
 
 ## Compile shaders offline
 
-Install the matching [pipit-shaderc](https://github.com/pipitry/pipit-engine/tree/aeef592d4803eb8bfa4b52490aa8511d5ca7757c/tools/pipit-shaderc) as a CLI, not
+Install the matching [pipit-shaderc](https://github.com/pipitry/pipit-engine/tree/017cd2f8d7811a35a74fddf6b8592aac7cec3032/tools/pipit-shaderc) as a CLI, not
 a runtime dependency. The following commands run from the repository root
 with `slangc`, `spirv-val` and `spirv-cross` on `PATH`. Each package includes
 SPIR-V; `--msl` adds Metal source and `--wgsl` adds WGSL. The device selects
@@ -66,7 +66,7 @@ the payload; wgpu prefers WGSL and can also use SPIR-V.
 unset CARGO_TARGET_DIR
 export SDL_AUDIO_DRIVER=dummy
 cargo install --locked --git https://github.com/pipitry/pipit-engine \
-    --rev aeef592d4803eb8bfa4b52490aa8511d5ca7757c pipit-shaderc
+    --rev 017cd2f8d7811a35a74fddf6b8592aac7cec3032 pipit-shaderc
 src=crates/pipit-spine-gpu
 out=$(mktemp -d)
 bake() {
