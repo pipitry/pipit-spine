@@ -1,15 +1,20 @@
-//! Native Region renderer. One reusable batch per baked rig; the caller owns
+//! Backend-independent Region renderer. One reusable batch per baked rig; the caller owns
 //! the color target, atlas and sampler. No pose download on the drawing path.
 mod pipeline;
+mod streams;
 pub use pipeline::{Pipelines, Shaders};
+use streams::Streams;
 
 use crate::{
-    gpu::*,
+    gpu::{
+        Batch, PackedPose, SpineInstance, SpineParams, SpineVertex, pack_attachments,
+        pack_bone_locals, pack_skeleton, packed_colors, region_mesh,
+    },
     playback::Spine,
     spine::bake::{BakedRig, cooked},
 };
 use bytemuck::{Zeroable, bytes_of, cast_slice};
-use pipit_sdl::{BufferRange, ComputeDispatch, Error, Resource, graphics::*};
+use pipit_gpu::*;
 use std::sync::Arc;
 
 pub struct Draw {
@@ -27,33 +32,6 @@ pub struct Submission {
     pub entry: &'static str,
 }
 
-#[derive(Default)]
-struct Stream {
-    id: Option<GpuBufferId>,
-}
-
-impl Stream {
-    fn reserve(
-        &mut self,
-        gpu: &mut GraphicsDevice<'_>,
-        kind: BufferKind,
-        len: usize,
-    ) -> Result<GpuBufferId, Error> {
-        let bytes = u32::try_from(len).map_err(|_| Error::InvalidLimits)?;
-        if let Some(id) = self.id {
-            let capacity = id.range().capacity;
-            if capacity >= bytes {
-                return Ok(id);
-            }
-            gpu.release_buffer(id)?;
-            self.id = None;
-        }
-        let id = gpu.gpu_buffer(kind, bytes)?;
-        self.id = Some(id);
-        Ok(id)
-    }
-}
-
 /// Only `push` assigns tags, so an instance cannot index another rig's tables.
 pub struct RigBatch {
     owner: DeviceId,
@@ -63,14 +41,13 @@ pub struct RigBatch {
     tables: Option<[GpuBufferId; 6]>,
     indices: Vec<u32>,
     params: SpineParams,
-    streams: [Stream; 3],
-    inputs: [streams::Mirror; 2],
+    streams: Streams,
 }
 
 impl RigBatch {
     /// Upload immutable rig data and indexed geometry once. Pass a rig from
     /// `bake` or `cooked::decode`; release the batch when unloading it.
-    pub fn new(gpu: &mut GraphicsDevice<'_>, rig: Arc<BakedRig>) -> Result<Self, Error> {
+    pub fn new<G: GpuDevice>(gpu: &mut G, rig: Arc<BakedRig>) -> Result<Self, Error> {
         cooked::validate(&rig, "atlas.png").map_err(|_| Error::Graphics("invalid baked rig"))?;
         if [rig.attachments.len(), rig.slots.len(), rig.bones.len()]
             .into_iter()
@@ -98,35 +75,15 @@ impl RigBatch {
             (Vertex, cast_slice(&vertices)),
             (Index32, cast_slice(&indices)),
         ];
-        let mut ids = Vec::with_capacity(data.len());
-        let upload = (|| {
-            for (kind, bytes) in data {
-                let len = bytes.len().try_into().map_err(|_| Error::InvalidLimits)?;
-                ids.push(gpu.gpu_buffer(kind, len)?);
-            }
-            gpu.frame(|f| {
-                for (&id, (_, bytes)) in ids.iter().zip(data) {
-                    f.write_buffer(id, 0, bytes)?;
-                }
-                Ok(())
-            })
-        })();
-        if let Err(e) = upload {
-            for id in ids {
-                let _ = gpu.release_buffer(id);
-            }
-            return Err(e);
-        }
         Ok(Self {
             owner: gpu.identity(),
             rig,
             batch: Batch::default(),
             instances: Vec::new(),
-            tables: Some(ids.try_into().unwrap()),
+            tables: Some(streams::upload_tables(gpu, data)?),
             indices,
             params,
-            streams: Default::default(),
-            inputs: Default::default(),
+            streams: Streams::default(),
         })
     }
 
@@ -159,13 +116,14 @@ impl RigBatch {
 
     /// One command and one submission fence. The compute output is bound
     /// unchanged to vertex slot zero; an empty batch records nothing.
-    pub fn submit(
+    pub fn submit<G: GpuDevice>(
         &mut self,
-        gpu: &mut GraphicsDevice<'_>,
+        gpu: &mut G,
         pipes: &Pipelines<'_>,
         draw: &Draw,
     ) -> Result<Option<Submission>, Error> {
         self.owner.check(gpu)?;
+        pipes.owner.check(gpu)?;
         let tables = self.tables.ok_or(Error::Graphics("released rig batch"))?;
         if self.instances.is_empty() {
             return Ok(None);
@@ -175,19 +133,7 @@ impl RigBatch {
             .iter()
             .find(|(mode, _)| *mode == draw.blend)
             .ok_or(Error::Graphics("unsupported region blend"))?;
-        let count = self
-            .batch
-            .pose_count()
-            .checked_mul(self.rig.bones.len())
-            .ok_or(Error::InvalidLimits)?;
-        let words = self.batch.words();
-        let needs_directory = words[0].x == 0.;
-        if count > 65535 * 64
-            || (needs_directory && words.len() + self.batch.pose_count() > 1 << 24)
-        {
-            return Err(Error::InvalidLimits);
-        }
-        let (groups, levels) = self.batch.finish(self.params.levels);
+        let (bytes, groups, levels) = self.seal()?;
         let (kernel, entry) = if levels == 0 {
             (pipes.chain, "chain_pose_v2")
         } else {
@@ -195,51 +141,26 @@ impl RigBatch {
         };
         let data = cast_slice(self.batch.words());
         let actors = cast_slice(&self.instances);
-        let [min_words, min_instances, min_poses] = streams::capacities(&self.rig);
-        let mut input = |i: usize, kind, size: usize| {
-            // Invalidate before a fallible replacement. A later retry can
-            // allocate a different handle of exactly the old capacity.
-            if self.streams[i]
-                .id
-                .is_none_or(|id| (id.range().capacity as usize) < size)
-            {
-                self.inputs[i] = streams::Mirror::default();
-            }
-            self.streams[i].reserve(gpu, kind, size)
-        };
-        let words = input(0, BufferKind::Storage, data.len().max(min_words))?;
-        let instances = input(1, BufferKind::Vertex, actors.len().max(min_instances))?;
-        let bytes = count * size_of::<PackedPose>();
-        let poses = self.streams[2].reserve(gpu, BufferKind::Storage, bytes.max(min_poses))?;
+        let [words, instances, poses] =
+            self.streams
+                .reserve(gpu, &self.rig, [data.len(), actors.len(), bytes])?;
         let [locals, skeleton, attachments, colors, vertices, indices] = tables;
-        let stream = DrawStream {
-            vertices: vertices.range(),
-            vertex_stride: size_of::<SpineVertex>() as u32,
-            indices: Some(IndexStream::from_buffer(
-                cast_slice(&self.indices),
-                indices.range(),
-                IndexFormat::U32,
-            )?),
-            instances: Some(instances.range()),
-            instance_stride: size_of::<SpineInstance>() as u32,
-            instance_count: self.instances.len() as u32,
-            scissor: Rect::full(draw.size),
-        };
+        let stream = Self::draw_stream(
+            &self.indices,
+            vertices,
+            indices,
+            instances,
+            self.instances.len() as u32,
+            draw.size,
+        )?;
+        let inputs = &mut self.streams;
         let read = |slot, id: GpuBufferId| DrawBinding {
             slot,
             resource: Resource::ReadBuffer(id.range()),
         };
 
         let _ = gpu.frame(|frame| {
-            for (mirror, (id, prefix)) in self
-                .inputs
-                .iter_mut()
-                .zip([(words, data), (instances, actors)])
-            {
-                if let Some(upload) = mirror.stage(prefix, id.range().capacity as usize) {
-                    frame.write_buffer(id, 0, upload)?;
-                }
-            }
+            inputs.upload(frame, [(words, data), (instances, actors)])?;
             frame.dispatch(
                 kernel,
                 &ComputeDispatch {
@@ -283,9 +204,7 @@ impl RigBatch {
                 },
             )
         })?;
-        for s in &mut self.inputs {
-            s.commit();
-        }
+        inputs.commit();
         Ok(Some(Submission {
             poses: BufferRange {
                 bytes: bytes as u32,
@@ -296,13 +215,53 @@ impl RigBatch {
         }))
     }
 
+    fn seal(&mut self) -> Result<(usize, u32, u32), Error> {
+        let count = self
+            .batch
+            .pose_count()
+            .checked_mul(self.rig.bones.len())
+            .ok_or(Error::InvalidLimits)?;
+        let words = self.batch.words();
+        let needs_directory = words[0].x == 0.;
+        if count > 65535 * 64
+            || (needs_directory && words.len() + self.batch.pose_count() > 1 << 24)
+        {
+            return Err(Error::InvalidLimits);
+        }
+        let (groups, levels) = self.batch.finish(self.params.levels);
+        Ok((count * size_of::<PackedPose>(), groups, levels))
+    }
+
+    fn draw_stream(
+        index_data: &[u32],
+        vertices: GpuBufferId,
+        indices: GpuBufferId,
+        instances: GpuBufferId,
+        instance_count: u32,
+        size: [u32; 2],
+    ) -> Result<DrawStream<'_>, Error> {
+        Ok(DrawStream {
+            vertices: vertices.range(),
+            vertex_stride: size_of::<SpineVertex>() as u32,
+            indices: Some(IndexStream::from_buffer(
+                cast_slice(index_data),
+                indices.range(),
+                IndexFormat::U32,
+            )?),
+            instances: Some(instances.range()),
+            instance_stride: size_of::<SpineInstance>() as u32,
+            instance_count,
+            scissor: Rect::full(size),
+        })
+    }
+
     /// A foreign device leaves the batch usable. On the owning device release
     /// is terminal and idempotent, even if an individual handle has expired.
-    pub fn release(&mut self, gpu: &mut GraphicsDevice<'_>) -> Result<(), Error> {
+    pub fn release<G: GpuDevice>(&mut self, gpu: &mut G) -> Result<(), Error> {
         release_owned(
             self.owner.check(gpu),
             &mut self.tables,
-            self.streams.iter_mut().filter_map(|s| s.id.take()),
+            self.streams.drain(),
             |id| gpu.release_buffer(id),
         )
     }

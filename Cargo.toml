@@ -11,8 +11,10 @@ repository = "https://github.com/pipitry/pipit-spine"
 homepage = "https://github.com/pipitry/pipit-spine"
 
 [workspace.dependencies]
-pipit-playback = { version = "0.1.0", default-features = false }
-pipit-sdl = { version = "0.1.0", default-features = false }
+# Temporary until pipit-engine 0.2.0 is published: keep the whole GPU ABI on one rev.
+pipit-playback = { git = "https://github.com/pipitry/pipit-engine", rev = "202631ca184ed7712bf494e741b9f69aa7e86824", default-features = false }
+pipit-gpu = { git = "https://github.com/pipitry/pipit-engine", rev = "202631ca184ed7712bf494e741b9f69aa7e86824", default-features = false }
+pipit-sdl = { git = "https://github.com/pipitry/pipit-engine", rev = "202631ca184ed7712bf494e741b9f69aa7e86824", default-features = false }
 
 allocation-counter = "=0.8.1"
 anyhow = "1"
