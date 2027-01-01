@@ -42,11 +42,14 @@ shared-level (`pose_v2`) or parent-chain (`chain_pose_v2`) evaluation.
 Enable `gpu` and pass your host's `pipit_wgpu::GraphicsDevice` or
 `pipit_sdl::graphics::GraphicsDevice` (SDL's `gpu` feature) to the same
 `gpu::Shaders::with_pipelines` callback. The `sdl` feature is a convenience
-for existing SDL users, not a second renderer. Until Engine 0.2.0 ships,
-use the [workspace's Git rev](../../Cargo.toml) for all engine crates, including
-`pipit-wgpu`, so the device and renderer use one copy of the GPU types.
+for existing SDL users, not a second renderer. Use Pipit Engine 0.2.0 from
+crates.io for all host dependencies, including `pipit-wgpu` or `pipit-sdl`,
+so the device and renderer share the same GPU types.
 
-`Shaders::with_pipelines<G: GpuDevice, R>` now takes a device type parameter. Use `with_pipelines::<_, R>` for explicit turbofish calls; type inference and existing examples are unchanged.
+`Shaders::with_pipelines<G: GpuDevice, R>` now takes a device type parameter.
+Use `with_pipelines::<_, R>` for an explicit return type. Direct device calls
+still infer both types. If `&mut gpu` would pass `&mut &mut GraphicsDevice<'_>`
+or `&mut RefMut<'_, GraphicsDevice<'_>>`, pass `&mut *gpu` instead.
 
 Keep one `gpu::RigBatch` per baked rig and device. The batch uploads immutable
 tables once, updates changed inputs, then dispatches compute and draws indexed
@@ -56,17 +59,16 @@ and sampler. Release the batch on its original device when unloading the rig.
 
 ## Compile shaders offline
 
-Install the matching [pipit-shaderc](https://github.com/pipitry/pipit-engine/tree/017cd2f8d7811a35a74fddf6b8592aac7cec3032/tools/pipit-shaderc) as a CLI, not
-a runtime dependency. The following commands run from the repository root
-with `slangc`, `spirv-val` and `spirv-cross` on `PATH`. Each package includes
+Install [pipit-shaderc 0.2.0](https://crates.io/crates/pipit-shaderc/0.2.0)
+as a CLI, not a runtime dependency. Run these commands from the repository
+root with `slangc`, `spirv-val` and `spirv-cross` on `PATH`. Each package includes
 SPIR-V; `--msl` adds Metal source and `--wgsl` adds WGSL. The device selects
 the payload; wgpu prefers WGSL and can also use SPIR-V.
 
 ```sh
 unset CARGO_TARGET_DIR
 export SDL_AUDIO_DRIVER=dummy
-cargo install --locked --git https://github.com/pipitry/pipit-engine \
-    --rev 017cd2f8d7811a35a74fddf6b8592aac7cec3032 pipit-shaderc
+cargo install --locked --version 0.2.0 pipit-shaderc
 src=crates/pipit-spine-gpu
 out=$(mktemp -d)
 bake() {

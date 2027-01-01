@@ -38,6 +38,7 @@ jobs:
       - if: matrix.feature == 'gpu'
         run: |
           cargo check --locked -p pipit-spine-gpu --no-default-features --features gpu --all-targets
+          cargo clippy --locked -p pipit-spine-gpu --no-default-features --features gpu --all-targets
           cargo test --locked -p pipit-spine-gpu --no-default-features --features gpu
       # The C bridge needs headers, but cargo check does not link SDL3.
       - name: Prepare SDL3 headers

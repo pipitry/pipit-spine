@@ -26,22 +26,22 @@
 
 ## 通过 Git 标签引入
 
-两个包仅通过 GitHub 源码和标签分发，暂不发布到 crates.io。在 `Cargo.toml` 中保留所需的依赖行：
+两个扩展包通过 GitHub 源码分发，不发布到 crates.io。在 `Cargo.toml` 中保留所需的依赖行。`v0.2.1` 标签可用前，请用 `rev = "<提交 SHA>"` 替换 `tag = "v0.2.1"`。
 
 ```toml
 [dependencies]
-pipit-spine-gpu = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.0" }
-pipit-spine-standard = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.0" }
+pipit-spine-gpu = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.1" }
+pipit-spine-standard = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.1" }
 ```
 
-## 当前源码的图形后端
+## 图形后端
 
-上面的标签早于双后端支持。要使用共享提交器，请选用本次修订。默认的 `pipit_spine_gpu::gpu` 模块只在 CPU 打包数据，无需图形设备。
+默认的 `pipit_spine_gpu::gpu` 模块只在 CPU 打包数据，无需图形设备。
 
 - 启用 `gpu` 只增加 `pipit-gpu` 契约依赖。宿主可传入 `pipit-wgpu` 设备，或启用了 `gpu` 的 `pipit-sdl` 设备。
 - 启用 `sdl` 会同时启用共享提交器和 SDL3 GPU，保留 `sdl::*` 导入路径和 Metal 示例。需安装 SDL3 开发头文件与库。
 
-Engine 0.2.0 发布前，宿主的引擎依赖请使用与[工作区](Cargo.toml)相同的 **Git 提交**。混用 crates.io 和 Git 源会导致 GPU 类型不兼容。
+宿主和图形后端请统一使用 crates.io 上的 Pipit Engine 0.2.0，以便与渲染器共享同一套 GPU 类型。离线编译着色器请使用 `pipit-shaderc` 0.2.0。
 
 ## 本地测试
 

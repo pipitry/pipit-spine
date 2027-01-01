@@ -32,28 +32,27 @@ the resulting triangles to your renderer. Both leave textures to the host.
 
 ## Install from a Git tag
 
-These crates are distributed as GitHub source, not on crates.io. Keep the
-line you need in `Cargo.toml`:
+Pipit Spine ships as GitHub source, not on crates.io. Keep the line you need
+in `Cargo.toml`. Before the `v0.2.1` tag is available, use `rev = "<commit SHA>"`
+instead of `tag = "v0.2.1"`.
 
 ```toml
 [dependencies]
-pipit-spine-gpu = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.0" }
-pipit-spine-standard = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.0" }
+pipit-spine-gpu = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.1" }
+pipit-spine-standard = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.1" }
 ```
 
-## GPU backends in this checkout
+## GPU backends
 
-The tag above predates the shared renderer. Use this revision for dual-backend
-support. By default, `pipit_spine_gpu::gpu` packs data on the CPU without a device.
+By default, `pipit_spine_gpu::gpu` packs data on the CPU without a device.
 
 - Enable `gpu` and supply a `pipit-wgpu` device for wgpu, or a `pipit-sdl` device
   with its `gpu` feature. The renderer itself only adds `pipit-gpu`.
 - Enable `sdl` for the SDL3 GPU dependency, existing `sdl::*` imports and Metal
   example. Install SDL3 development headers and libraries.
 
-Until Engine 0.2.0 is published, use the **same Git revision** as the
-[workspace](Cargo.toml) for host engine crates. Mixing registry and Git copies
-would give the host and renderer incompatible GPU types.
+Use Pipit Engine 0.2.0 from crates.io for the host and backend so they share
+GPU types with the renderer. Compile shaders offline with `pipit-shaderc` 0.2.0.
 
 ## Test a checkout
 
