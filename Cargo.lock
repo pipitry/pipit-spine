@@ -113,7 +113,7 @@ checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 [[package]]
 name = "pipit-gpu"
 version = "0.1.0"
-source = "git+https://github.com/pipitry/pipit-engine?rev=202631ca184ed7712bf494e741b9f69aa7e86824#202631ca184ed7712bf494e741b9f69aa7e86824"
+source = "git+https://github.com/pipitry/pipit-engine?rev=aeef592d4803eb8bfa4b52490aa8511d5ca7757c#aeef592d4803eb8bfa4b52490aa8511d5ca7757c"
 dependencies = [
  "pipit-pshd",
 ]
@@ -121,7 +121,7 @@ dependencies = [
 [[package]]
 name = "pipit-playback"
 version = "0.1.0"
-source = "git+https://github.com/pipitry/pipit-engine?rev=202631ca184ed7712bf494e741b9f69aa7e86824#202631ca184ed7712bf494e741b9f69aa7e86824"
+source = "git+https://github.com/pipitry/pipit-engine?rev=aeef592d4803eb8bfa4b52490aa8511d5ca7757c#aeef592d4803eb8bfa4b52490aa8511d5ca7757c"
 dependencies = [
  "serde",
 ]
@@ -129,12 +129,12 @@ dependencies = [
 [[package]]
 name = "pipit-pshd"
 version = "0.1.0"
-source = "git+https://github.com/pipitry/pipit-engine?rev=202631ca184ed7712bf494e741b9f69aa7e86824#202631ca184ed7712bf494e741b9f69aa7e86824"
+source = "git+https://github.com/pipitry/pipit-engine?rev=aeef592d4803eb8bfa4b52490aa8511d5ca7757c#aeef592d4803eb8bfa4b52490aa8511d5ca7757c"
 
 [[package]]
 name = "pipit-sdl"
 version = "0.1.0"
-source = "git+https://github.com/pipitry/pipit-engine?rev=202631ca184ed7712bf494e741b9f69aa7e86824#202631ca184ed7712bf494e741b9f69aa7e86824"
+source = "git+https://github.com/pipitry/pipit-engine?rev=aeef592d4803eb8bfa4b52490aa8511d5ca7757c#aeef592d4803eb8bfa4b52490aa8511d5ca7757c"
 dependencies = [
  "cc",
  "pipit-gpu",

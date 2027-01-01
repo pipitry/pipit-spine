@@ -46,6 +46,8 @@ for existing SDL users, not a second renderer. Until Engine 0.2.0 ships,
 use the [workspace's Git rev](../../Cargo.toml) for all engine crates, including
 `pipit-wgpu`, so the device and renderer use one copy of the GPU types.
 
+`Shaders::with_pipelines<G: GpuDevice, R>` now takes a device type parameter. Use `with_pipelines::<_, R>` for explicit turbofish calls; type inference and existing examples are unchanged.
+
 Keep one `gpu::RigBatch` per baked rig and device. The batch uploads immutable
 tables once, updates changed inputs, then dispatches compute and draws indexed
 instances in one frame. The vertex shader reads the pose buffer directly.
@@ -54,7 +56,7 @@ and sampler. Release the batch on its original device when unloading the rig.
 
 ## Compile shaders offline
 
-Install the matching [pipit-shaderc](https://github.com/pipitry/pipit-engine/tree/202631ca184ed7712bf494e741b9f69aa7e86824/tools/pipit-shaderc) as a CLI, not
+Install the matching [pipit-shaderc](https://github.com/pipitry/pipit-engine/tree/aeef592d4803eb8bfa4b52490aa8511d5ca7757c/tools/pipit-shaderc) as a CLI, not
 a runtime dependency. The following commands run from the repository root
 with `slangc`, `spirv-val` and `spirv-cross` on `PATH`. Each package includes
 SPIR-V; `--msl` adds Metal source and `--wgsl` adds WGSL. The device selects
@@ -64,7 +66,7 @@ the payload; wgpu prefers WGSL and can also use SPIR-V.
 unset CARGO_TARGET_DIR
 export SDL_AUDIO_DRIVER=dummy
 cargo install --locked --git https://github.com/pipitry/pipit-engine \
-    --rev 202631ca184ed7712bf494e741b9f69aa7e86824 pipit-shaderc
+    --rev aeef592d4803eb8bfa4b52490aa8511d5ca7757c pipit-shaderc
 src=crates/pipit-spine-gpu
 out=$(mktemp -d)
 bake() {
