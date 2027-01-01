@@ -2,9 +2,9 @@
 
 English | [简体中文](README.zh-CN.md)
 
-Two independent **Spine 4.3** extensions for [Pipit Engine](https://github.com/pipitry/pipit-engine)
-(`pipit-* 0.1.0`). Choose by what your skeleton needs, not just by which device
-will draw it. Neither crate requires the other.
+Two independent **Spine 4.3** extensions for [Pipit Engine](https://github.com/pipitry/pipit-engine).
+Choose by what your skeleton needs, not just by which device will draw it.
+Neither crate requires the other.
 
 ## Licensing
 
@@ -23,7 +23,7 @@ Pipit Engine repository. Read the full [LICENSE](LICENSE) before integrating.
 
 | Crate | Best fit | What your host receives |
 | --- | --- | --- |
-| [`pipit-spine-gpu`](crates/pipit-spine-gpu/README.md) | Real-time 2D games with Region attachments and a single atlas page | Baked clips, per-actor playback, part queries and GPU skinning batches. Optional `sdl` submits them through SDL3 GPU. |
+| [`pipit-spine-gpu`](crates/pipit-spine-gpu/README.md) | Real-time 2D games with Region attachments and a single atlas page | Baked clips, per-actor playback, part queries and GPU skinning batches. Optional `gpu` submits through either Pipit backend. |
 | [`pipit-spine-standard`](crates/pipit-spine-standard/README.md) | Full CPU solving for rigs with meshes, deformation, clipping or constraints | CPU triangles, SoA/SIMD batching for compatible workloads and fixed-rate `CrowdRuntime` for shared poses. No graphics or SDL dependency. |
 
 For example, use the GPU crate to snapshot a character's weapon by slot. If
@@ -32,18 +32,27 @@ the resulting triangles to your renderer. Both leave textures to the host.
 
 ## Install from a Git tag
 
-These crates are distributed as GitHub source, not on crates.io. Keep the
-line you need in `Cargo.toml`:
+Pipit Spine ships as GitHub source, not on crates.io. Keep the line you need
+in `Cargo.toml`. Before the `v0.2.1` tag is available, use `rev = "<commit SHA>"`
+instead of `tag = "v0.2.1"`.
 
 ```toml
 [dependencies]
-pipit-spine-gpu = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.0" }
-pipit-spine-standard = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.0" }
+pipit-spine-gpu = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.1" }
+pipit-spine-standard = { git = "https://github.com/pipitry/pipit-spine", tag = "v0.2.1" }
 ```
 
-For native GPU submission add `features = ["sdl"]` to the GPU dependency and
-install SDL3 development headers and libraries. The default build needs no
-GPU device. Pipit engine dependencies resolve from crates.io.
+## GPU backends
+
+By default, `pipit_spine_gpu::gpu` packs data on the CPU without a device.
+
+- Enable `gpu` and supply a `pipit-wgpu` device for wgpu, or a `pipit-sdl` device
+  with its `gpu` feature. The renderer itself only adds `pipit-gpu`.
+- Enable `sdl` for the SDL3 GPU dependency, existing `sdl::*` imports and Metal
+  example. Install SDL3 development headers and libraries.
+
+Use Pipit Engine 0.2.0 from crates.io for the host and backend so they share
+GPU types with the renderer. Compile shaders offline with `pipit-shaderc` 0.2.0.
 
 ## Test a checkout
 

@@ -111,36 +111,47 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
 
 [[package]]
-name = "pipit-playback"
-version = "0.1.0"
+name = "pipit-gpu"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4ba406c1ab99b0e9acc6f8eaf72d82c2214241abf19c7faf49cec6dc05c191ea"
+checksum = "6918a48c80a3710bdfbfd7efb32808282f32fa890cb0c00d47bbfa12b01af895"
+dependencies = [
+ "pipit-pshd",
+]
+
+[[package]]
+name = "pipit-playback"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c362bfe9080f5ab831bf9a658e5acc14e9cd19439ec42b806f122114825f26c4"
 dependencies = [
  "serde",
 ]
 
 [[package]]
 name = "pipit-pshd"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7471a2ba596e2563b9dd7ccbd1d056dfd4a393a145e6de1c416d00edf8b3a5ea"
+checksum = "3716d1ecfdcb3c74c457ab93b4caf54a1ae110a21b422e51e18b2e6a0d56d652"
 
 [[package]]
 name = "pipit-sdl"
-version = "0.1.0"
+version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6fbe67af36f48a87bd6bf48ff54f866833b12e818e32f918859710f7b0bd27d7"
+checksum = "af8d1d29a6a701edb68167379d4e5812bdd027d44e2e8e2d1524f6791993fd41"
 dependencies = [
  "cc",
+ "pipit-gpu",
  "pipit-pshd",
 ]
 
 [[package]]
 name = "pipit-spine-gpu"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "anyhow",
  "bytemuck",
+ "pipit-gpu",
  "pipit-playback",
  "pipit-sdl",
  "regex",
@@ -153,7 +164,7 @@ dependencies = [
 
 [[package]]
 name = "pipit-spine-standard"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "allocation-counter",
  "anyhow",

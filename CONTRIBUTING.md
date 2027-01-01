@@ -13,7 +13,7 @@ private paths, credentials or licensed editor files.
 ## Maintainer checks
 
 Use standard Cargo and the pinned toolchain. Run these from the workspace
-root with a C compiler and SDL3 development files for the last command:
+root with a C compiler and SDL3 development files for the SDL checks:
 
 ```sh
 unset CARGO_TARGET_DIR
@@ -24,12 +24,18 @@ cargo clippy --locked --workspace --all-targets
 cargo test --locked --workspace
 cargo test --locked --workspace --doc
 cargo check --locked -p pipit-spine-gpu --no-default-features --all-targets
-cargo check --locked -p pipit-spine-gpu --features sdl --all-targets
+cargo check --locked -p pipit-spine-gpu --no-default-features --features gpu --all-targets
+cargo clippy --locked -p pipit-spine-gpu --no-default-features --features gpu --all-targets
+cargo test --locked -p pipit-spine-gpu --no-default-features --features gpu
+cargo check --locked -p pipit-spine-gpu --no-default-features --features sdl --all-targets
+cargo test --locked -p pipit-spine-gpu --features sdl
 ```
 
 Run `actionlint .github/workflows/ci.yml` for CI changes. The Metal probe is
-macOS-only; compiling the example does not run it. Keep the [license notices](LICENSE)
-and both upstream records intact. See [AGENTS.md](AGENTS.md) for crate boundaries.
+macOS-only; compiling the example does not run it. See the
+[GPU guide](crates/pipit-spine-gpu/README.md) for the three-way Metal check.
+Keep the [license notices](LICENSE) and both upstream records intact. See
+[AGENTS.md](AGENTS.md) for crate boundaries.
 
 ## 中文说明
 

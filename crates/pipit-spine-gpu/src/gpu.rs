@@ -18,6 +18,11 @@ use crate::{
 use bytemuck::{Pod, Zeroable};
 use std::{mem::offset_of, sync::Arc};
 
+#[cfg(feature = "gpu")]
+pub mod submit;
+#[cfg(feature = "gpu")]
+pub use submit::{Draw, Pipelines, RigBatch, Shaders, Submission};
+
 #[cfg(test)]
 mod tests;
 
@@ -227,7 +232,7 @@ impl PoseCache {
 
 // Keep the same four-actor startup budget for all three dynamic streams.
 // SDL requires a full write on allocation and after a failed submission.
-#[cfg(any(feature = "sdl", test))]
+#[cfg(any(feature = "gpu", test))]
 pub(crate) mod streams {
     use super::*;
     const INITIAL: usize = 4;

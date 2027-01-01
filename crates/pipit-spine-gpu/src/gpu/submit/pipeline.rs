@@ -1,7 +1,4 @@
-use pipit_sdl::{
-    ComputeKernel, Error,
-    graphics::{pshd::*, *},
-};
+use pipit_gpu::{pshd::*, *};
 
 /// Trusted, offline PSHD packages. No reflection-derived host layouts.
 pub struct Shaders<'a> {
@@ -61,7 +58,7 @@ impl<'a> Shaders<'a> {
         };
         let fragment_abi =
             Layout::new(Stage::Fragment, [0; 3], vec![sampler]).map_err(Error::Shader)?;
-        Ok(Self {
+        let shaders = Self {
             shared: ComputeKernel::parse(shared, "pose_v2", &compute)?,
             chain: ComputeKernel::parse(chain, "chain_pose_v2", &compute)?,
             stages: [
@@ -69,7 +66,9 @@ impl<'a> Shaders<'a> {
                 Shader::from_bytes(fragment).map_err(Error::Shader)?,
             ],
             layouts: [vertex_abi, fragment_abi],
-        })
+        };
+        shaders.program().select(&FORMATS)?;
+        Ok(shaders)
     }
 
     pub fn program(&self) -> Program<'_> {
@@ -88,12 +87,17 @@ impl<'a> Shaders<'a> {
     }
 
     /// Cache one pair of compute kernels and four blend pipelines across rigs.
-    pub fn with_pipelines<R>(
+    pub fn with_pipelines<G: GpuDevice, R>(
         &self,
-        gpu: &mut GraphicsDevice<'_>,
-        run: impl FnOnce(&mut GraphicsDevice<'_>, &Pipelines<'_>) -> Result<R, Error>,
+        gpu: &mut G,
+        run: impl FnOnce(&mut G, &Pipelines<'_>) -> Result<R, Error>,
     ) -> Result<R, Error> {
+        // Reject incompatible packages before allocating any device resources.
         let program = self.program();
+        program.select(gpu.formats())?;
+        self.shared.select(gpu.formats())?;
+        self.chain.select(gpu.formats())?;
+        let owner = gpu.identity();
         let mut kernels = Vec::with_capacity(2);
         let mut draws = Vec::with_capacity(4);
         let result = (|| {
@@ -124,6 +128,7 @@ impl<'a> Shaders<'a> {
             run(
                 gpu,
                 &Pipelines {
+                    owner,
                     program: &program,
                     shared: kernels[0],
                     chain: kernels[1],
@@ -131,17 +136,19 @@ impl<'a> Shaders<'a> {
                 },
             )
         })();
+        let mut cleanup = Ok(());
         for (_, id) in draws {
-            gpu.release_custom_pipeline(id)?;
+            cleanup = cleanup.and(gpu.release_custom_pipeline(id));
         }
         for id in kernels {
-            gpu.release_compute_pipeline(id)?;
+            cleanup = cleanup.and(gpu.release_compute_pipeline(id));
         }
-        result
+        result.and_then(|value| cleanup.map(|()| value))
     }
 }
 
 pub struct Pipelines<'p> {
+    pub(super) owner: DeviceId,
     pub(super) program: &'p Program<'p>,
     pub(super) shared: ComputePipelineId,
     pub(super) chain: ComputePipelineId,

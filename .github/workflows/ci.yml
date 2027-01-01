@@ -29,12 +29,17 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        feature: [headless, sdl]
+        feature: [headless, gpu, sdl]
     steps:
       - uses: actions/checkout@v6
       - run: rustup show active-toolchain
       - if: matrix.feature == 'headless'
         run: cargo check --locked -p pipit-spine-gpu --no-default-features --all-targets
+      - if: matrix.feature == 'gpu'
+        run: |
+          cargo check --locked -p pipit-spine-gpu --no-default-features --features gpu --all-targets
+          cargo clippy --locked -p pipit-spine-gpu --no-default-features --features gpu --all-targets
+          cargo test --locked -p pipit-spine-gpu --no-default-features --features gpu
       # The C bridge needs headers, but cargo check does not link SDL3.
       - name: Prepare SDL3 headers
         if: matrix.feature == 'sdl'
@@ -45,4 +50,4 @@ jobs:
           tar -xzf SDL3.tar.gz SDL3-3.4.22/include
           echo "SDL3_INCLUDE_DIR=$RUNNER_TEMP/SDL3-3.4.22/include" >> "$GITHUB_ENV"
       - if: matrix.feature == 'sdl'
-        run: cargo check --locked -p pipit-spine-gpu --features sdl --all-targets
+        run: cargo check --locked -p pipit-spine-gpu --no-default-features --features sdl --all-targets
